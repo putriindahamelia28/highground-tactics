@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIGHGROUND — turn-based tactics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #10151d; color: #e8eef4; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #wrap { width: 1280px; height: 800px; margin: 0 auto; position: relative; background: #161e29; }
+  #topbar { height: 62px; display: flex; align-items: center; gap: 18px; padding: 0 18px;
+    background: linear-gradient(90deg, #0d2b3a, #173a4d 55%, #3a1f16); border-bottom: 3px solid #f0b429; }
+  #logo { font-size: 30px; font-weight: 900; letter-spacing: 3px; color: #ffd75e; }
+  #objective { font-size: 19px; font-weight: 800; letter-spacing: 1px; background: #00000055;
+    padding: 7px 14px; border-radius: 8px; border: 1px solid #f0b42988; }
+  #turnbox { margin-left: auto; font-size: 18px; font-weight: 800; text-align: right; }
+  #turnbox small { display: block; font-size: 12px; color: #9fb4c4; font-weight: 600; }
+  #board { position: absolute; left: 14px; top: 74px; border-radius: 10px; box-shadow: 0 6px 24px #000a; cursor: pointer; }
+  #panel { position: absolute; right: 14px; top: 74px; width: 428px; height: 612px;
+    background: #1c2735; border: 1px solid #33465c; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  #unitcard { background: #24344a; border-left: 6px solid #35c4e8; border-radius: 8px; padding: 10px 12px; min-height: 92px; }
+  #unitcard h2 { font-size: 23px; letter-spacing: 1px; }
+  #unitcard p { font-size: 15px; color: #c4d4e2; line-height: 1.45; }
+  #preview { background: #3a2418; border: 1px solid #e8734a; border-radius: 8px; padding: 9px 12px;
+    font-size: 18px; font-weight: 800; min-height: 48px; color: #ffd9c4; }
+  #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { font: inherit; font-weight: 800; font-size: 16px; color: #eaf4fb; background: #2b4258;
+    border: 2px solid #456380; border-radius: 9px; padding: 11px 8px; cursor: pointer; min-height: 48px; }
+  button:hover:not(:disabled) { background: #365472; }
+  button:disabled { opacity: .38; cursor: default; }
+  button.armed { background: #8a3b1d; border-color: #f0b429; }
+  button:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+  #endturn { background: #b7791f; border-color: #ffd75e; color: #1a1206; font-size: 21px; min-height: 58px; }
+  #log { flex: 1; background: #131b26; border-radius: 8px; padding: 9px 12px; font-size: 14.5px;
+    line-height: 1.5; color: #b9cddd; overflow: hidden; }
+  #hint { position: absolute; overflow: hidden; left: 14px; bottom: 12px; width: 806px; height: 52px;
+    background: #0d2b3a; border: 1px solid #35c4e8; border-radius: 9px; padding: 13px 16px;
+    font-size: 19px; font-weight: 800; }
+  #hint { font-size: 17px; } #hint small { position: absolute; right: 14px; top: 4px; font-size: 12px; color: #9fb4c4; font-weight: 600; }
+  #overlay { position: absolute; inset: 0; background: #0a0f16cc; display: none;
+    align-items: center; justify-content: center; z-index: 5; }
+  #card { width: 620px; background: #1c2735; border: 2px solid #f0b429; border-radius: 14px;
+    padding: 30px 36px; text-align: center; }
+  #card h1 { font-size: 40px; letter-spacing: 2px; color: #ffd75e; margin-bottom: 10px; }
+  #card p { font-size: 18px; line-height: 1.55; color: #d6e4ef; margin-bottom: 14px; }
+  #card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #card button { min-width: 150px; }
+  .grade { font-size: 64px; font-weight: 900; color: #35c4e8; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="topbar">
+    <div id="logo">HIGHGROUND</div>
+    <div id="objective">ELIMINATE ALL HOSTILES</div>
+    <div id="turnbox"><span id="turnlabel">TURN 1</span><small id="missionlabel">Mission 1 · seed 1101</small></div>
+  </div>
+  <canvas id="board" width="806" height="612" aria-label="Tactics grid: blue squad versus red hostiles"></canvas>
+  <div id="panel">
+    <div id="unitcard"><h2 id="unitname">VANGUARD</h2><p id="unitinfo"></p></div>
+    <div id="preview">Select a soldier. Blue tiles = move.</div>
+    <div id="actions">
+      <button id="btn-shoot">1 · Shoot</button>
+      <button id="btn-ability">2 · Ability</button>
+      <button id="btn-overwatch">F · Overwatch</button>
+      <button id="btn-hunker">H · Hunker</button>
+      <button id="btn-grenade">3 · Grenade</button>
+      <button id="btn-next">Tab · Next unit</button>
+    </div>
+    <button id="endturn">END TURN (Space)</button>
+    <div id="log" aria-live="polite"></div>
+  </div>
+  <div id="hint"><span id="hinttext">Click a soldier. Blue tiles = move.</span><small>Arrows+Enter · M mute · P help</small></div>
+  <div id="overlay"><div id="card"></div></div>
+</div>
+<script src="js/missions.js"></script>
+<script src="js/grid.js"></script>
+<script src="js/state.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/turn.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
