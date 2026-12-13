@@ -24,6 +24,7 @@
     } else if (flanked) notes.push('FLANKED');
     if (d > 6 && shooter.range <= 5) { hit -= 10; notes.push('LONG SHOT'); }
     if (shooter.cls === 'vanguard' && d >= 4) { dmg -= 2; notes.push('FALLOFF'); }
+    if (target.hunker) dmg -= 1;
     if (opts.overwatch) hit = 65;
     var crit = (flanked || high) ? 10 : 0;
     return {
@@ -45,7 +46,7 @@
     state.effects.push({ kind: 'dmg', x: target.x, y: target.y, text: '-' + amount, t: 0 });
     if (target.hp > 0) return;
     if (target.side === 'player') {
-      target.hp = 0; target.down = true; target.bleed = 2; target.ap = 0;
+      target.hp = 0; target.down = true; target.bleed = 3; target.ap = 0;
       target.overwatch = false; state.downs++;
       S.log(state, target.label + ' is down! Stabilise within 2 turns.');
     } else {
@@ -89,7 +90,7 @@
     S.log(state, thrower.label + ' throws a grenade!');
     state.covers.forEach(function (c) {
       if (Math.abs(c.x - tx) <= 1 && Math.abs(c.y - ty) <= 1 && !c.destroyed) {
-        c.destroyed = true;
+        c.destroyed = true; state.coverDirty = true;
         S.log(state, 'Cover destroyed at ' + c.x + ',' + c.y + '.');
       }
     });

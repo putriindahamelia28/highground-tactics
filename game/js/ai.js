@@ -129,7 +129,10 @@
     if (intent.kind === 'overwatch') { enemy.overwatch = true; return; }
     var target = intent.targetId ? S.unitById(state, intent.targetId) : null;
     if (!target || target.down || !target.alive || !C.canShoot(state, enemy, target)) {
-      target = pickTarget(state, enemy, enemy);
+      // The promised target escaped: hold overwatch instead of re-picking
+      // a soldier the intent arrow never threatened.
+      target = null;
+      S.log(state, enemy.label + ' loses its target and holds overwatch.');
     }
     if (target) C.resolveEnemyShot(state, enemy, target);
     else enemy.overwatch = true;

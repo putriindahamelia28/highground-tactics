@@ -18,7 +18,7 @@
       var k = ev.key;
       if (k === 'Tab') { ev.preventDefault(); game.cycleUnit(ev.shiftKey ? -1 : 1); }
       else if (k === ' ') { ev.preventDefault(); game.endTurn(); }
-      else if (k === 'Enter') { game.clickTile(game.state.cursor.x, game.state.cursor.y); }
+      else if (k === 'Enter') { ev.preventDefault(); game.clickTile(game.state.cursor.x, game.state.cursor.y); }
       else if (k === 'Escape') { game.setMode('move'); }
       else if (k === 'ArrowLeft' || k === 'a') game.moveCursor(-1, 0);
       else if (k === 'ArrowRight' || k === 'd') game.moveCursor(1, 0);

@@ -134,6 +134,12 @@
         label(ctx, cx(it.tile.x), py(it.tile.y) - 2, 'GRENADE · 3', '#ff4040');
         return;
       }
+      if (it.tx !== e.x || it.ty !== e.y) {
+        ctx.strokeStyle = '#ff7a3c'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 4]);
+        ctx.strokeRect(px(it.tx) + 5, py(it.ty) + 5, TILE - 10, TILE - 10);
+        ctx.setLineDash([]);
+        label(ctx, cx(it.tx), py(it.ty) + 16, 'MOVES HERE', '#c2431d');
+      }
       if (it.targetId) {
         var t = S.unitById(state, it.targetId);
         if (t && t.alive) {

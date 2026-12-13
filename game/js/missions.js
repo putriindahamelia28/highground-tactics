@@ -8,7 +8,7 @@
     ranger:   { label: 'RANGER',   hp: 9,  move: 4, range: 8, dmg: 4, weapon: 'Rifle',      ability: 'Deadeye' },
     support:  { label: 'SUPPORT',  hp: 10,  move: 4, range: 5, dmg: 3, weapon: 'SMG',        ability: 'Heal' },
     scout:    { label: 'SCOUT',    hp: 8,  move: 6, range: 5, dmg: 3, weapon: 'Pistol',     ability: 'Mark' },
-    grunt:    { label: 'GRUNT',    hp: 10, move: 4, range: 6, dmg: 2, weapon: 'Rifle',      ability: '' },
+    grunt:    { label: 'GRUNT',    hp: 10, move: 4, range: 6, dmg: 3, weapon: 'Rifle',      ability: '' },
     bruiser:  { label: 'BRUISER',  hp: 18, move: 4, range: 4, dmg: 3, weapon: 'Shotgun',    ability: '' },
     sniper:   { label: 'SNIPER',   hp: 7,  move: 3, range: 10, dmg: 3, weapon: 'Long rifle', ability: '' },
     lobber:   { label: 'LOBBER',   hp: 10,  move: 4, range: 6, dmg: 3, weapon: 'Mortar',     ability: '' },

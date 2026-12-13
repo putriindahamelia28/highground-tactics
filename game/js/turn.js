@@ -39,13 +39,13 @@
     return true;
   }
   function doOverwatch(state, unit) {
-    if (unit.ap < 1) return false;
+    if (unit.ap < 1 || unit.overwatch) return false;
     unit.ap -= 1; unit.overwatch = true;
     S.log(state, unit.label + ' on overwatch.');
     return true;
   }
   function doHunker(state, unit) {
-    if (unit.ap < 1) return false;
+    if (unit.ap < 1 || unit.hunker) return false;
     unit.ap -= 1; unit.hunker = true;
     S.log(state, unit.label + ' hunkers down (+cover).');
     return true;
@@ -59,13 +59,15 @@
   }
   function doHeal(state, unit, target) {
     if (unit.ap < 1 || unit.heals < 1 || !target || target.side !== 'player') return false;
+    if (!target.down && target.hp >= target.maxhp) return false;
     if (G.dist(unit, target) > 1 && target !== unit) return false;
     unit.ap -= 1; unit.heals -= 1;
     C.heal(state, unit, target);
     return true;
   }
   function doMark(state, unit, target) {
-    if (unit.ap < 1 || !target || target.side !== 'enemy') return false;
+    if (unit.ap < 1 || !target || target.side !== 'enemy' || target.marked) return false;
+    if (G.dist(unit, target) > 6 || !G.hasLineOfSight(state, unit, target)) return false;
     unit.ap -= 1; target.marked = true;
     S.log(state, unit.label + ' marks ' + target.label + ' (+15% squad hit).');
     return true;
@@ -73,7 +75,8 @@
   function doBreach(state, unit, tx, ty) {
     var c = G.coverAt(state, tx, ty);
     if (unit.ap < 1 || !c || G.dist(unit, { x: tx, y: ty }) > 5) return false;
-    unit.ap -= 1; c.destroyed = true;
+    if (!G.hasLineOfSight(state, unit, { x: tx, y: ty })) return false;
+    unit.ap -= 1; c.destroyed = true; state.coverDirty = true;
     state.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 });
     S.log(state, unit.label + ' breaches the cover!');
     return true;
@@ -106,6 +109,7 @@
   function endPlayerTurn(state, stepHook) {
     if (state.phase !== 'player' || state.result) return;
     state.phase = 'enemy';
+    S.enemies(state).forEach(function (u) { u.overwatch = false; });
     S.players(state).forEach(function (u) { u.hunker = u.hunker && u.ap > 0 ? u.hunker : u.hunker; });
     var queue = S.standing(S.enemies(state));
     queue.forEach(function (enemy) {
@@ -133,7 +137,7 @@
       u.overwatch = false; u.hunker = false;
       if (u.deadeyeCd > 0) u.deadeyeCd--;
     });
-    S.enemies(state).forEach(function (u) { u.overwatch = false; u.marked = false; });
+    S.enemies(state).forEach(function (u) { u.marked = false; });
     state.turn++;
     spawnWaves(state);
     AI.planAllIntents(state);

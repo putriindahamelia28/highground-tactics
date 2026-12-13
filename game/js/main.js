@@ -33,11 +33,17 @@
       if (mode === 'grenade' && (!u || u.grenades < 1)) { flash('No grenades left for this soldier.'); return; }
       this.ui.mode = mode; HG.audio.ui(); this.refresh();
     },
-    hoverTile: function (tile) { this.ui.hover = tile; },
+    hoverTile: function (tile) {
+      var old = this.ui.hover;
+      this.ui.hover = tile;
+      if (!old || old.x !== tile.x || old.y !== tile.y) this.refresh();
+    },
     moveCursor: function (dx, dy) {
       var c = this.state.cursor;
       c.x = Math.max(0, Math.min(HG.GRID_W - 1, c.x + dx));
       c.y = Math.max(0, Math.min(HG.GRID_H - 1, c.y + dy));
+      this.ui.hover = { x: c.x, y: c.y };
+      this.refresh();
     },
     cycleUnit: function (dir) {
       var squad = S.standing(S.players(this.state)).filter(function (u) { return u.ap > 0; });
@@ -56,7 +62,7 @@
       state.cursor = { x: x, y: y };
       var u = this.selected(), clicked = G.unitAt(state, x, y);
       if (clicked && clicked.side === 'player' && !clicked.down) {
-        if (this.ui.mode === 'ability' && u && u.cls === 'support' && clicked !== u) return this.finish(T.doHeal(state, u, clicked), 'heal');
+        if (this.ui.mode === 'ability' && u && u.cls === 'support') return this.finish(T.doHeal(state, u, clicked), 'heal');
         state.selectedId = clicked.id; this.ui.mode = 'move'; HG.audio.ui(); return this.refresh();
       }
       if (!u || u.down || u.ap < 1) return;
@@ -68,19 +74,25 @@
           return this.finish(T.doShoot(state, u, clicked, { deadeye: true }), 'shoot');
         if (clicked && clicked.side === 'player') return this.finish(T.doHeal(state, u, clicked), 'heal');
       }
+      if (this.ui.mode === 'ability' && u.cls === 'support') { flash('Heal: click a wounded ally (or Support itself).'); return; }
       if (clicked && clicked.side === 'enemy') {
         if (C.canShoot(state, u, clicked)) return this.finish(T.doShoot(state, u, clicked), 'shoot');
+        this.refresh();
         flash('No shot: ' + (G.dist(u, clicked) > u.range ? 'out of range (' + u.range + ').' : 'line of sight blocked by full cover.'));
-        return this.refresh();
+        return;
       }
+      if (this.ui.mode === 'shoot') { flash('Shoot mode: click a red-framed enemy, or Esc to move.'); return; }
       if (clicked && clicked.down && G.dist(u, clicked) <= 1)
         return this.finish(T.doStabilise(state, u, clicked), 'heal');
       if (T.doMove(state, u, x, y)) return this.finish(true, 'step');
       this.refresh();
     },
     finish: function (ok, sound) {
-      if (ok && sound && HG.audio[sound]) HG.audio[sound]();
+      if (!ok) { flash('That action is not possible there.'); return; }
+      if (sound && HG.audio[sound]) HG.audio[sound]();
       this.ui.mode = 'move';
+      this.state.hintStep = Math.min(3, this.state.hintStep + 1);
+      if (this.state.coverDirty) { this.state.coverDirty = false; HG.ai.planAllIntents(this.state); }
       this.afterAction();
     },
     afterAction: function () {
@@ -106,12 +118,13 @@
     overwatch: function () { var u = this.selected(); if (u) this.finish(T.doOverwatch(this.state, u), 'ui'); },
     hunker: function () { var u = this.selected(); if (u) this.finish(T.doHunker(this.state, u), 'ui'); },
     toggleMute: function () { flash(HG.audio.toggleMute() ? 'Sound off.' : 'Sound on.'); },
-    toggleHelp: function () { showHelp(); },
+    toggleHelp: function () { if (!this.busy && !this.state.result) showHelp(); },
     endTurn: function () {
       var state = this.state;
       if (this.busy || state.phase !== 'player' || state.result) return;
       this.busy = true; this.skipEnemy = false;
       state.phase = 'enemy';
+      S.enemies(state).forEach(function (u) { u.overwatch = false; });
       HG.audio.turn();
       var queue = S.standing(S.enemies(state)).slice();
       var self = this;
@@ -204,7 +217,7 @@
     var hover = ui.hover && G.unitAt(state, ui.hover.x, ui.hover.y);
     if (u && hover && hover.side === 'enemy' && C.canShoot(state, u, hover)) {
       var p = C.shotPreview(state, u, hover, { deadeye: ui.mode === 'ability' && u.cls === 'ranger' });
-      els.preview.textContent = p.hit + '% HIT · DMG ' + p.dmg +
+      els.preview.textContent = p.hit + '% HIT · DMG ' + p.dmg + (p.crit ? ' · CRIT ' + p.crit + '% +2' : '') +
         (p.notes.length ? ' · ' + p.notes.join(' · ') : '') + ' — click to fire';
     } else if (ui.mode === 'grenade') els.preview.textContent = 'Grenade: click a tile — 3 dmg, destroys cover.';
     else if (ui.mode === 'ability' && u) els.preview.textContent = u.ability + ': pick a target.';
@@ -229,6 +242,9 @@
   document.getElementById('btn-hunker').addEventListener('click', function () { game.hunker(); });
   document.getElementById('btn-next').addEventListener('click', function () { game.cycleUnit(1); });
   els.endturn.addEventListener('click', function () { game.endTurn(); });
+  document.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () { b.blur(); });
+  });
   HG.input.bind(canvas, game);
 
   // Deterministic staging for screenshots and headless playtests.
@@ -257,6 +273,7 @@
       var s2 = game.state, support = S.players(s2)[2];
       support.x = 5; support.y = 5;
       s2.selectedId = support.id;
+      support.ap -= 1; support.grenades -= 1;
       C.grenade(s2, support, 7, 5);
       s2.effects.forEach(function (e) { e.t = 0.25; });
       HG.ai.planAllIntents(s2);
